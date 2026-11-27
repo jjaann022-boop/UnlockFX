@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Unlock FX</string>
+    <string name="channel">Unlock effect</string>
+    <string name="running">Unlock effect is on</string>
+</resources>
