@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private TextView permission;
     private LinearLayout sideCards, centerCards;
     private float dp;
+    private boolean applying;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -58,9 +59,19 @@ public class MainActivity extends Activity {
         scroll.addView(form);
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        TextView test = button("Test full screen", ACCENT);
+        LinearLayout bottom = new LinearLayout(this);
+        TextView test = button("Test", CHIP);
         test.setOnClickListener(v -> full.play(null));
-        page.addView(test, margins(-1, px(52), 16, 8, 16, 12));
+        TextView applyButton = button("Apply", ACCENT);
+        applyButton.setTextSize(18);
+        applyButton.setOnClickListener(v -> applyEffect());
+        LinearLayout.LayoutParams tp = margins(0, px(54), 0, 0, 10, 0);
+        tp.weight = 1;
+        bottom.addView(test, tp);
+        LinearLayout.LayoutParams ap = margins(0, px(54), 0, 0, 0, 0);
+        ap.weight = 2;
+        bottom.addView(applyButton, ap);
+        page.addView(bottom, margins(-1, -2, 16, 8, 16, 12));
 
         full = new EffectView(this);                 // draws above everything, ignores touch
         root.addView(full, new FrameLayout.LayoutParams(-1, -1));
@@ -76,6 +87,27 @@ public class MainActivity extends Activity {
         permission.setVisibility(allowed ? View.GONE : View.VISIBLE);
         enable.setChecked(allowed && Prefs.get(this, N.ENABLED) != 0);
         UnlockService.sync(this);
+        if (applying && allowed) {                    // back from the permission screen
+            applying = false;
+            applyEffect();
+        }
+    }
+
+    /** Turns the effect on with the current choices, asking for permission first if needed. */
+    private void applyEffect() {
+        if (!Settings.canDrawOverlays(this)) {
+            applying = true;
+            Prefs.set(this, N.ENABLED, 1);
+            Toast.makeText(this, R.string.need_permission, Toast.LENGTH_LONG).show();
+            askOverlay();
+            return;
+        }
+        Prefs.set(this, N.ENABLED, 1);
+        enable.setChecked(true);
+        askNotifications();
+        UnlockService.sync(this);
+        full.play(null);
+        Toast.makeText(this, R.string.applied, Toast.LENGTH_SHORT).show();
     }
 
     private View buildPhone() {

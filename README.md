@@ -1,6 +1,6 @@
 # Unlock FX (Android 8+)
 
-Plays a visual effect right after the phone is unlocked. Two styles, six effects each:
+Plays a visual effect right after the phone is unlocked. Two styles, 20 effects each:
 **side sensor** (from the edge) and **in-screen** (from a point near the bottom).
 
 Android does not tell apps when the fingerprint sensor is touched, so the effect starts at

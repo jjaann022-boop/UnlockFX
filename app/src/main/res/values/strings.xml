@@ -3,4 +3,6 @@
     <string name="app_name">Unlock FX</string>
     <string name="channel">Unlock effect</string>
     <string name="running">Unlock effect is on</string>
+    <string name="applied">Applied. Lock and unlock your phone to see it.</string>
+    <string name="need_permission">Allow “Display over other apps”, then come back</string>
 </resources>
