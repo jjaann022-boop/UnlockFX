@@ -16,11 +16,13 @@ class EffectView extends View {
     static final String[] SIDE_EFFECTS =
             {"Wave", "Light beam", "Comets", "Sparks", "Rings", "Aurora",
              "Lightning", "Hearts", "Stars", "Fireworks", "Bubbles", "Confetti", "Petals",
-             "Rainbow", "Equalizer", "Laser", "Neon frame", "Ribbons", "Heartbeat", "Code rain"};
+             "Rainbow", "Equalizer", "Laser", "Neon frame", "Ribbons", "Heartbeat", "Code rain",
+             "Liquid"};
     static final String[] CENTER_EFFECTS =
             {"Ripple", "Fingerprint", "Burst", "Glow", "Orbit", "Spiral",
              "Lightning", "Hearts", "Stars", "Fireworks", "Bubbles", "Confetti", "Petals",
-             "Rainbow", "Hexagons", "Sonar", "Sunburst", "Helix", "Shockwave", "Vortex"};
+             "Rainbow", "Hexagons", "Sonar", "Sunburst", "Helix", "Shockwave", "Vortex",
+             "Liquid"};
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp = getResources().getDisplayMetrics().density;
@@ -279,9 +281,34 @@ class EffectView extends View {
                     }
                 }
                 break;
+            case 20:
+                liquid(canvas, x, y, in, u);
+                break;
             default:  // effects shared with the center style, fanned into the screen
                 shared(canvas, effect, x, y, in > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI, u, grow, fade);
         }
+    }
+
+    private Liquid liquid;
+    private Bitmap liquidImage;
+    private int liquidSide = 2;
+
+    private void liquid(Canvas canvas, float x, float y, int inward, float u) {
+        if (liquid == null || liquidSide != inward) {
+            liquid = new Liquid(inward);
+            liquidSide = inward;
+            liquidImage = Bitmap.createBitmap(liquid.width, liquid.height, Bitmap.Config.ARGB_8888);
+        }
+        liquid.render(t, color, color2);
+        liquidImage.setPixels(liquid.pixels, 0, liquid.width, 0, 0, liquid.width, liquid.height);
+        float scale = Liquid.CELL * u;
+        float left = x - liquid.originX * scale, top = y - liquid.originY * scale;
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(Color.WHITE);
+        paint.setFilterBitmap(true);
+        canvas.drawBitmap(liquidImage, null, new RectF(left, top,
+                left + liquid.width * scale, top + liquid.height * scale), paint);
     }
 
     private int mix(float k) {
@@ -588,6 +615,9 @@ class EffectView extends View {
                 float flash = (float) Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 0.45f) / 0.55f)));
                 glow(canvas, x, y, 170 * u * flash, color, flash);
                 glow(canvas, x, y, 60 * u * flash, Color.WHITE, flash);
+                break;
+            case 20:
+                liquid(canvas, x, y, 0, u);
                 break;
             default:
                 shared(canvas, effect, x, y, 0, Math.PI * 2, u, grow, fade);
