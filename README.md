@@ -8,3 +8,6 @@ unlock (by fingerprint, face or code). It needs "Display over other apps" and ke
 background service running.
 
 The APK is built by GitHub Actions: Actions > Build APK > download `UnlockFX-apk`.
+
+**Always on** is an optional accessibility service that works without the app staying open.
+It requests no events and cannot read window content.

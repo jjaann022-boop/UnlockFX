@@ -2,6 +2,7 @@ package com.example.unlockfx;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -27,7 +28,7 @@ public class MainActivity extends Activity {
     private View marker;
     private EffectView preview, full;
     private Switch enable;
-    private TextView permission;
+    private TextView permission, alwaysButton;
     private LinearLayout sideCards, centerCards;
     private float dp;
     private boolean applying;
@@ -83,7 +84,10 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        boolean allowed = Settings.canDrawOverlays(this);
+        boolean allowed = allowed();
+        boolean always = AlwaysOnService.isOn(this);
+        alwaysButton.setText(always ? "Always on: active ✓" : "Turn on “Always on”");
+        alwaysButton.setBackground(round(always ? 0xFF1F7A55 : ACCENT, 14));
         permission.setVisibility(allowed ? View.GONE : View.VISIBLE);
         enable.setChecked(allowed && Prefs.get(this, N.ENABLED) != 0);
         UnlockService.sync(this);
@@ -95,7 +99,7 @@ public class MainActivity extends Activity {
 
     /** Turns the effect on with the current choices, asking for permission first if needed. */
     private void applyEffect() {
-        if (!Settings.canDrawOverlays(this)) {
+        if (!allowed()) {
             applying = true;
             Prefs.set(this, N.ENABLED, 1);
             Toast.makeText(this, R.string.need_permission, Toast.LENGTH_LONG).show();
@@ -108,6 +112,22 @@ public class MainActivity extends Activity {
         UnlockService.sync(this);
         full.play(null);
         Toast.makeText(this, R.string.applied, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Either permission is enough to draw the effect. */
+    private boolean allowed() {
+        return Settings.canDrawOverlays(this) || AlwaysOnService.isOn(this);
+    }
+
+    private void explainAlwaysOn() {
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Always on")
+                .setMessage(R.string.always_explain)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Open settings", (d, w) -> {
+                    Prefs.set(this, N.ENABLED, 1);
+                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                }).show();
     }
 
     private View buildPhone() {
@@ -158,14 +178,14 @@ public class MainActivity extends Activity {
         LinearLayout main = card(form, "Unlock effect");
         enable = toggle(main, "Enabled", Prefs.get(this, N.ENABLED) != 0);
         enable.setOnCheckedChangeListener((v, on) -> {
-            if (on && !Settings.canDrawOverlays(this)) {
+            if (on && !allowed()) {
                 v.setChecked(false);
                 Prefs.set(this, N.ENABLED, 1);        // turns on once permission is given
                 askOverlay();
                 return;
             }
             // unchecking above must not undo the request to enable
-            if (!on && !Settings.canDrawOverlays(this)) return;
+            if (!on && !allowed()) return;
             Prefs.set(this, N.ENABLED, on ? 1 : 0);
             if (on) askNotifications();
             UnlockService.sync(this);
@@ -173,6 +193,11 @@ public class MainActivity extends Activity {
         permission = button("Allow “Display over other apps”", CHIP);
         permission.setOnClickListener(v -> askOverlay());
         main.addView(permission, margins(-1, px(46), 0, 6, 0, 0));
+        alwaysButton = button("Turn on “Always on”", ACCENT);
+        alwaysButton.setOnClickListener(v -> explainAlwaysOn());
+        main.addView(alwaysButton, margins(-1, px(46), 0, 8, 0, 0));
+        main.addView(label("Keeps the effect working after you close the app from recent apps.",
+                13, MUTED), margins(-1, -2, 0, 4, 0, 8));
         main.addView(label("The effect plays right after the phone unlocks, whichever way you "
                 + "unlock it.", 13, MUTED));
 

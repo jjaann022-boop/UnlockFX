@@ -3,7 +3,6 @@ package com.example.unlockfx;
 import android.app.*;
 import android.content.*;
 import android.content.pm.ServiceInfo;
-import android.graphics.PixelFormat;
 import android.os.*;
 import android.provider.Settings;
 import android.view.WindowManager;
@@ -15,24 +14,11 @@ import com.example.unlockfx.Prefs.N;
  */
 public class UnlockService extends Service {
     private static final String CHANNEL = "unlock";
-    private final Handler main = new Handler(Looper.getMainLooper());
-    private WindowManager windows;
-    private EffectView overlay;
-
-    private final BroadcastReceiver events = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) {
-            main.removeCallbacksAndMessages(null);
-            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) {
-                main.postDelayed(UnlockService.this::show, Prefs.get(c, N.DELAY));
-            } else {
-                remove();                    // the screen went off
-            }
-        }
-    };
+    private EffectPlayer player;
 
     static void sync(Context c) {
         Intent i = new Intent(c, UnlockService.class);
-        if (Prefs.get(c, N.ENABLED) != 0 && Settings.canDrawOverlays(c)) {
+        if (Prefs.get(c, N.ENABLED) != 0 && Settings.canDrawOverlays(c) && !AlwaysOnService.isOn(c)) {
             c.startForegroundService(i);
         } else {
             c.stopService(i);
@@ -41,10 +27,8 @@ public class UnlockService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
-        windows = getSystemService(WindowManager.class);
-        IntentFilter filter = new IntentFilter(Intent.ACTION_USER_PRESENT);
-        filter.addAction(Intent.ACTION_SCREEN_OFF);
-        registerReceiver(events, filter);
+        player = new EffectPlayer(this, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
+        player.start();
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -66,53 +50,8 @@ public class UnlockService extends Service {
         return START_STICKY;
     }
 
-    private void show() {
-        remove();
-        if (!Settings.canDrawOverlays(this)) return;
-        EffectView view = new EffectView(this);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT);
-        // Android 12+ only lets touches pass through overlays that are not fully opaque
-        p.alpha = 0.8f;
-        if (Build.VERSION.SDK_INT >= 28) {
-            p.layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        }
-        if (Build.VERSION.SDK_INT >= 30) p.setFitInsetsTypes(0);   // cover the system bars too
-        try {
-            windows.addView(view, p);
-        } catch (RuntimeException e) {
-            return;                          // permission was just removed
-        }
-        overlay = view;
-        if (Prefs.get(this, N.HAPTIC) != 0) vibrate();
-        view.play(this::remove);
-    }
-
-    private void vibrate() {
-        Vibrator v = getSystemService(Vibrator.class);
-        if (v != null && v.hasVibrator()) {
-            v.vibrate(VibrationEffect.createOneShot(25, VibrationEffect.DEFAULT_AMPLITUDE));
-        }
-    }
-
-    private void remove() {
-        if (overlay == null) return;
-        EffectView old = overlay;
-        overlay = null;
-        if (old.isAttachedToWindow() || old.getParent() != null) windows.removeView(old);
-    }
-
     @Override public void onDestroy() {
-        main.removeCallbacksAndMessages(null);
-        unregisterReceiver(events);
-        remove();
+        player.stop();
         super.onDestroy();
     }
 

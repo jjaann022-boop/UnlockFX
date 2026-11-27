@@ -5,4 +5,6 @@
     <string name="running">Unlock effect is on</string>
     <string name="applied">Applied. Lock and unlock your phone to see it.</string>
     <string name="need_permission">Allow “Display over other apps”, then come back</string>
+    <string name="always_description">Plays your unlock effect even when Unlock FX is closed. It does not read the screen or what you type.</string>
+    <string name="always_explain">This uses an Android accessibility service, which the system keeps running by itself. Unlock FX uses it only to play the effect: it does not read the screen or what you type.\n\nIn the next screen open Unlock FX (it may be under “Installed apps” or “Downloaded apps”) and turn it on.</string>
 </resources>
